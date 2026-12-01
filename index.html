@@ -17,6 +17,7 @@
                 <a href="#gestion">Registrar</a>
                 <a href="#cuidados">Cuidados</a>
                 <a href="#pedido">Pedido</a>
+                <a href="#historial">Historial</a>
             </nav>
             <div class="controles-header">
                 <input type="search" id="buscador-flores" placeholder="🔍 Buscar flor..." oninput="filtrarCatalogo()">
@@ -32,6 +33,7 @@
         <div id="panel-carrito" class="panel-carrito">
             <h4>Tu Carrito</h4>
             <div id="lista-carrito"><p class="vacio">El carrito está vacío.</p></div>
+            <div id="resumen-carrito" class="resumen-carrito" style="display:none;"></div>
             <a href="#pedido" class="btn-primario btn-full" onclick="toggleCarrito()">Finalizar Pedido</a>
         </div>
     </header>
@@ -52,6 +54,7 @@
         <div id="error-flor" class="alerta error" style="display:none;"></div>
         <form id="form-flor" class="formulario" novalidate>
             <input type="text" id="f-nombre" placeholder="Nombre de la flor">
+            <input type="number" id="f-precio" min="1" placeholder="Precio en MXN (ej. 150)">
             <input type="text" id="f-desc" placeholder="Descripción breve (mín. 8 caracteres)">
             <input type="url" id="f-img" placeholder="URL de imagen (opcional)">
             <button type="submit" class="btn-primario btn-full">+ Agregar al Catálogo</button>
@@ -92,22 +95,34 @@
         </form>
     </section>
 
+    <section id="historial" class="seccion">
+        <h2>Historial y Estadísticas de Pedidos</h2>
+        <div class="stats-grid">
+            <div class="stat-box"><strong id="st-pedidos">0</strong><span>Pedidos</span></div>
+            <div class="stat-box"><strong id="st-ventas">$0</strong><span>Ventas Totales</span></div>
+            <div class="stat-box"><strong id="st-pendientes">0</strong><span>Pendientes</span></div>
+        </div>
+        <div id="lista-historial" class="historial-lista"></div>
+    </section>
+
     <div id="toast" class="toast"></div>
 
     <script>
         const BASE = [
-            { id: "rosal", nombre: "Rosal Clásico", desc: "Perfectas para exteriores y jardines soleados.", img: "https://images.unsplash.com/photo-1559563362-c667ba5f5480?auto=format&fit=crop&w=400&q=80" },
-            { id: "margarita", nombre: "Margarita Rosa", desc: "Alegre y colorida, ideal para darle vida a tu jardín.", img: "https://picsum.photos/id/106/400/250" },
-            { id: "girasol", nombre: "Girasol Radiante", desc: "Lleno de energía natural; requiere sol directo.", img: "https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=400&q=80" }
+            { id: "rosal", nombre: "Rosal Clásico", precio: 140, desc: "Perfectas para exteriores y jardines soleados.", img: "https://images.unsplash.com/photo-1559563362-c667ba5f5480?auto=format&fit=crop&w=400&q=80" },
+            { id: "margarita", nombre: "Margarita Rosa", precio: 95, desc: "Alegre y colorida, ideal para darle vida a tu jardín.", img: "https://picsum.photos/id/106/400/250" },
+            { id: "girasol", nombre: "Girasol Radiante", precio: 120, desc: "Lleno de energía natural; requiere sol directo.", img: "https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=400&q=80" }
         ];
 
         let catalogo = JSON.parse(localStorage.getItem("rv_flores")) || BASE;
         let carrito = JSON.parse(localStorage.getItem("rv_carrito")) || {};
+        let pedidos = JSON.parse(localStorage.getItem("rv_pedidos")) || [];
         let toastTimer;
 
         const guardar = () => {
             localStorage.setItem("rv_flores", JSON.stringify(catalogo));
             localStorage.setItem("rv_carrito", JSON.stringify(carrito));
+            localStorage.setItem("rv_pedidos", JSON.stringify(pedidos));
         };
 
         const toggleMenu = () => document.getElementById("menu-nav").classList.toggle("activo");
@@ -123,12 +138,15 @@
         }
 
         function renderCatalogo() {
-            document.getElementById("grid-catalogo").innerHTML = catalogo.map(f => `
+            document.getElementById("grid-catalogo").innerHTML = catalogo.map(f => {
+                const precio = f.precio || 100;
+                return `
                 <article class="tarjeta" data-nombre="${f.nombre.toLowerCase()}">
                     <button type="button" class="btn-del" onclick="eliminarFlor('${f.id}')">🗑️</button>
                     <img src="${f.img}" alt="${f.nombre}" onerror="this.src='https://picsum.photos/id/106/400/250'">
                     <div class="card-body">
                         <h3>${f.nombre}</h3>
+                        <div class="precio">$${precio} MXN</div>
                         <p>${f.desc}</p>
                         <div class="card-footer">
                             <div class="contador">
@@ -139,7 +157,8 @@
                             <button type="button" class="btn-primario" onclick="agregarAlCarrito('${f.id}')">Agregar</button>
                         </div>
                     </div>
-                </article>`).join("");
+                </article>`;
+            }).join("");
             filtrarCatalogo();
         }
 
@@ -147,20 +166,22 @@
             e.preventDefault();
             limpiarErrores("form-flor");
             const nombre = document.getElementById("f-nombre").value.trim();
+            const precio = parseFloat(document.getElementById("f-precio").value);
             const desc = document.getElementById("f-desc").value.trim();
             const imgInput = document.getElementById("f-img").value.trim();
             const err = document.getElementById("error-flor");
 
             if (!/^[a-zA-ZÁÉÍÓÚáéíóúÑñ\s]{3,40}$/.test(nombre)) return marcarError("f-nombre", err, "Nombre inválido (solo letras, mínimo 3 caracteres).");
             if (catalogo.some(f => f.nombre.toLowerCase() === nombre.toLowerCase())) return marcarError("f-nombre", err, "Esa flor ya está registrada en el catálogo.");
+            if (isNaN(precio) || precio <= 0) return marcarError("f-precio", err, "Ingresa un precio válido mayor a $0.");
             if (desc.length < 8) return marcarError("f-desc", err, "La descripción debe tener al menos 8 caracteres.");
             if (imgInput && !/^https?:\/\/.+/.test(imgInput)) return marcarError("f-img", err, "La URL de imagen debe iniciar con http:// o https://");
 
             err.style.display = "none";
             const img = imgInput || "https://picsum.photos/id/106/400/250";
-            catalogo.push({ id: Date.now().toString(), nombre, desc, img });
+            catalogo.push({ id: Date.now().toString(), nombre, precio, desc, img });
             guardar(); renderCatalogo(); e.target.reset();
-            mostrarToast(`✓ ${nombre} agregada al catálogo`);
+            mostrarToast(`✓ ${nombre} ($${precio}) agregada al catálogo`);
         };
 
         function eliminarFlor(id) {
@@ -211,16 +232,42 @@
             guardar(); actualizarCarrito();
         }
 
+        function calcularTotales() {
+            const entradas = Object.entries(carrito);
+            const subtotal = entradas.reduce((s, [flor, cant]) => {
+                const precio = (catalogo.find(x => x.nombre === flor)?.precio) || 100;
+                return s + (precio * cant);
+            }, 0);
+            const envio = subtotal === 0 ? 0 : (subtotal >= 500 ? 0 : 60);
+            return { entradas, subtotal, envio, total: subtotal + envio };
+        }
+
         function actualizarCarrito() {
             const lista = document.getElementById("lista-carrito");
-            const entradas = Object.entries(carrito);
+            const resumen = document.getElementById("resumen-carrito");
+            const { entradas, subtotal, envio, total } = calcularTotales();
+
             document.getElementById("total-items").innerText = entradas.reduce((s, [, c]) => s + c, 0);
 
-            lista.innerHTML = entradas.length ? entradas.map(([flor, cant]) => `
-                <div class="item-carrito">
-                    <span><strong>${flor}</strong> x${cant}</span>
+            if (!entradas.length) {
+                lista.innerHTML = '<p class="vacio">El carrito está vacío.</p>';
+                resumen.style.display = "none";
+                return;
+            }
+
+            lista.innerHTML = entradas.map(([flor, cant]) => {
+                const p = (catalogo.find(x => x.nombre === flor)?.precio) || 100;
+                return `<div class="item-carrito">
+                    <span><strong>${flor}</strong> x${cant} ($${p * cant})</span>
                     <button type="button" class="btn-x" onclick="eliminarDelCarrito('${flor}')">✕</button>
-                </div>`).join("") : '<p class="vacio">El carrito está vacío.</p>';
+                </div>`;
+            }).join("");
+
+            resumen.style.display = "block";
+            resumen.innerHTML = `
+                <div>Subtotal: <strong>$${subtotal}</strong></div>
+                <div>Envío: <strong>${envio === 0 ? "¡GRATIS!" : "$" + envio}</strong> <small>(Gratis desde $500)</small></div>
+                <div style="color:var(--primary);font-size:1rem;margin-top:4px;">Total: <strong>$${total} MXN</strong></div>`;
         }
 
         function toggleCarrito() {
@@ -244,19 +291,67 @@
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return marcarError("email", err, "Ingresa un correo electrónico válido (ejemplo@dominio.com).");
             if (dir.length < 10) return marcarError("mensaje", err, "Escribe una dirección completa (mínimo 10 caracteres).");
 
+            const { entradas, total } = calcularTotales();
+            const nuevoPedido = {
+                folio: "RV-" + Math.floor(1000 + Math.random() * 9000),
+                fecha: new Date().toLocaleDateString("es-MX"),
+                cliente: nombre,
+                tel,
+                dir,
+                detalle: entradas.map(([f, c]) => `${f} (x${c})`).join(", "),
+                total,
+                estado: "Pendiente"
+            };
+
+            pedidos.unshift(nuevoPedido);
             err.style.display = "none";
             this.style.display = "none";
-            const resumen = Object.entries(carrito).map(([f, c]) => `<li>${f}: ${c} unidad(es)</li>`).join("");
+
+            const resumen = entradas.map(([f, c]) => `<li>${f}: ${c} unidad(es)</li>`).join("");
             exito.style.display = "block";
             exito.innerHTML = `
-                <h3>¡Gracias, ${nombre}!</h3>
-                <p>Tu pedido ha sido registrado (Tel: ${tel}):</p>
+                <h3>¡Gracias, ${nombre}! (${nuevoPedido.folio})</h3>
+                <p>Total registrado: <strong>$${total} MXN</strong> (Tel: ${tel}):</p>
                 <ul>${resumen}</ul>
                 <p class="msg-contacto"><strong>En un momento nos comunicaremos contigo.</strong></p>
                 <button type="button" class="btn-primario" onclick="nuevoPedido()">Hacer otro pedido</button>`;
+
             carrito = {};
-            guardar(); actualizarCarrito();
+            guardar(); actualizarCarrito(); renderHistorial();
         });
+
+        function renderHistorial() {
+            document.getElementById("st-pedidos").innerText = pedidos.length;
+            document.getElementById("st-ventas").innerText = "$" + pedidos.reduce((s, p) => s + p.total, 0);
+            document.getElementById("st-pendientes").innerText = pedidos.filter(p => p.estado === "Pendiente").length;
+
+            const lista = document.getElementById("lista-historial");
+            lista.innerHTML = pedidos.length ? pedidos.map((p, i) => `
+                <div class="pedido-item ${p.estado === 'Entregado' ? 'entregado' : ''}">
+                    <div>
+                        <strong>${p.folio} — ${p.cliente}</strong> (${p.estado})<br>
+                        <small>📅 ${p.fecha} | 📞 ${p.tel} | 📍 ${p.dir}</small><br>
+                        <span>${p.detalle} — <strong>Total: $${p.total} MXN</strong></span>
+                    </div>
+                    <div style="display:flex;gap:6px;">
+                        <button type="button" class="btn-primario" style="padding:5px 10px;font-size:0.8rem;" onclick="toggleEstado(${i})">
+                            ${p.estado === "Pendiente" ? "✓ Entregar" : "↺ Reabrir"}
+                        </button>
+                        <button type="button" class="btn-x" onclick="eliminarPedido(${i})">✕</button>
+                    </div>
+                </div>`).join("") : '<p class="vacio">Aún no hay pedidos registrados.</p>';
+        }
+
+        function toggleEstado(i) {
+            pedidos[i].estado = pedidos[i].estado === "Pendiente" ? "Entregado" : "Pendiente";
+            guardar(); renderHistorial();
+        }
+
+        function eliminarPedido(i) {
+            pedidos.splice(i, 1);
+            guardar(); renderHistorial();
+            mostrarToast("Pedido eliminado del historial");
+        }
 
         function mostrarAlerta(el, msg) { el.innerText = msg; el.style.display = "block"; }
         function nuevoPedido() {
@@ -268,6 +363,7 @@
 
         renderCatalogo();
         actualizarCarrito();
+        renderHistorial();
     </script>
 </body>
 </html>
