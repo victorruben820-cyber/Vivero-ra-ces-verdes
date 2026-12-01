@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vivero Raíces Verdes</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="verde">
+    <header class="encabezado">
+        <div class="header-top">
+            <a href="#inicio" class="logo">🌸 <span>Raíces Verdes</span></a>
+            <nav>
+                <a href="#inicio">Inicio</a>
+                <a href="#catalogo">Catálogo</a>
+                <a href="#cuidados">Cuidados</a>
+                <a href="#pedido">Pedido</a>
+            </nav>
+            <div class="controles-header">
+                <input type="search" id="buscador-flores" placeholder="🔍 Buscar flor..." oninput="filtrarCatalogo()">
+                <select id="selector-tema" onchange="document.body.className = this.value">
+                    <option value="verde">🌿 Verde</option>
+                    <option value="rosa">🌸 Rosa</option>
+                    <option value="azul">💧 Azul</option>
+                </select>
+                <button type="button" class="btn-primario" onclick="toggleCarrito()">🛒 (<span id="total-items">0</span>)</button>
+            </div>
+        </div>
+
+        <div id="panel-carrito" class="panel-carrito">
+            <h4>Tu Carrito</h4>
+            <div id="lista-carrito"><p class="vacio">El carrito está vacío.</p></div>
+            <a href="#pedido" class="btn-primario btn-full" onclick="toggleCarrito()">Finalizar Pedido</a>
+        </div>
+    </header>
+
+    <section id="inicio" class="hero">
+        <h1>Llena tu vida de color y aroma</h1>
+        <p>Encuentra las flores más hermosas y frescas para tu hogar.</p>
+    </section>
+
+    <section id="catalogo" class="seccion">
+        <h2>Nuestro Catálogo Floral</h2>
+        <div class="grid-catalogo">
+            <article class="tarjeta" data-nombre="rosal clásico">
+                <img src="https://images.unsplash.com/photo-1559563362-c667ba5f5480?auto=format&fit=crop&w=400&q=80" alt="Rosal">
+                <div class="card-body">
+                    <h3>Rosal Clásico</h3>
+                    <p>Perfectas para exteriores y jardines soleados.</p>
+                    <div class="card-footer">
+                        <div class="contador">
+                            <button type="button" onclick="cambiarCantidad('rosal', -1)">-</button>
+                            <span id="cant-rosal">1</span>
+                            <button type="button" onclick="cambiarCantidad('rosal', 1)">+</button>
+                        </div>
+                        <button type="button" class="btn-primario" onclick="agregarAlCarrito('Rosal Clásico', 'rosal')">Agregar</button>
+                    </div>
+                </div>
+            </article>
+
+            <article class="tarjeta" data-nombre="margarita rosa">
+                <img src="https://picsum.photos/id/106/400/250" alt="Margarita Rosa">
+                <div class="card-body">
+                    <h3>Margarita Rosa</h3>
+                    <p>Alegre y colorida, ideal para darle vida a tu jardín.</p>
+                    <div class="card-footer">
+                        <div class="contador">
+                            <button type="button" onclick="cambiarCantidad('margarita', -1)">-</button>
+                            <span id="cant-margarita">1</span>
+                            <button type="button" onclick="cambiarCantidad('margarita', 1)">+</button>
+                        </div>
+                        <button type="button" class="btn-primario" onclick="agregarAlCarrito('Margarita Rosa', 'margarita')">Agregar</button>
+                    </div>
+                </div>
+            </article>
+
+            <article class="tarjeta" data-nombre="girasol radiante">
+                <img src="https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=400&q=80" alt="Girasol">
+                <div class="card-body">
+                    <h3>Girasol Radiante</h3>
+                    <p>Lleno de energía natural; requiere sol directo.</p>
+                    <div class="card-footer">
+                        <div class="contador">
+                            <button type="button" onclick="cambiarCantidad('girasol', -1)">-</button>
+                            <span id="cant-girasol">1</span>
+                            <button type="button" onclick="cambiarCantidad('girasol', 1)">+</button>
+                        </div>
+                        <button type="button" class="btn-primario" onclick="agregarAlCarrito('Girasol Radiante', 'girasol')">Agregar</button>
+                    </div>
+                </div>
+            </article>
+        </div>
+        <p id="sin-resultados" class="vacio" style="display:none;">No se encontraron flores.</p>
+    </section>
+
+    <section id="cuidados" class="seccion">
+        <h2>Guía de Cuidados</h2>
+        <table class="tabla">
+            <tr><th>Tipo de Flor</th><th>Riego Verano</th><th>Riego Invierno</th></tr>
+            <tr><td>Rosales</td><td>3-4 veces/semana</td><td>1-2 veces/semana</td></tr>
+            <tr><td>Margaritas Rosas</td><td>3 veces/semana</td><td>1 vez/semana</td></tr>
+            <tr><td>Girasoles</td><td>Diario</td><td>No aplica</td></tr>
+        </table>
+        <ul class="tips">
+            <li>Corta las flores marchitas para estimular nuevos brotes.</li>
+            <li>No mojes directamente los pétalos de las rosas.</li>
+        </ul>
+    </section>
+
+    <section id="pedido" class="seccion">
+        <h2>Haz tu Pedido</h2>
+        <div id="mensaje-exito" class="alerta exito" style="display:none;"></div>
+        <div id="mensaje-validacion" class="alerta error" style="display:none;"></div>
+
+        <form id="formulario-pedido" class="formulario">
+            <label>Nombre completo</label>
+            <input type="text" id="nombre" placeholder="Escribe tu nombre">
+            <label>Correo electrónico</label>
+            <input type="email" id="email" placeholder="correo@ejemplo.com" required>
+            <label>Dirección y comentarios</label>
+            <textarea id="mensaje" rows="3" placeholder="Calle, colonia o indicaciones..."></textarea>
+            <button type="submit" class="btn-primario btn-full">Enviar Solicitud</button>
+        </form>
+    </section>
+
+    <!-- Notificación flotante al agregar al carrito -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        let carrito = {};
+        let toastTimer;
+
+        function filtrarCatalogo() {
+            const texto = document.getElementById("buscador-flores").value.toLowerCase().trim();
+            let visibles = 0;
+            document.querySelectorAll(".tarjeta").forEach(t => {
+                const coincide = t.dataset.nombre.includes(texto);
+                t.style.display = coincide ? "flex" : "none";
+                if (coincide) visibles++;
+            });
+            document.getElementById("sin-resultados").style.display = visibles ? "none" : "block";
+        }
+
+        function cambiarCantidad(id, delta) {
+            const span = document.getElementById(`cant-${id}`);
+            span.innerText = Math.max(1, parseInt(span.innerText) + delta);
+        }
+
+        function agregarAlCarrito(nombre, id) {
+            const span = document.getElementById(`cant-${id}`);
+            const cant = parseInt(span.innerText);
+            carrito[nombre] = (carrito[nombre] || 0) + cant;
+            span.innerText = 1;
+            actualizarCarrito();
+            mostrarToast(`✓ ${nombre} (x${cant}) agregado exitosamente al carrito`);
+        }
+
+        function mostrarToast(texto) {
+            const toast = document.getElementById("toast");
+            toast.innerText = texto;
+            toast.classList.add("visible");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove("visible"), 2800);
+        }
+
+        function eliminarDelCarrito(nombre) {
+            delete carrito[nombre];
+            actualizarCarrito();
+        }
+
+        function actualizarCarrito() {
+            const lista = document.getElementById("lista-carrito");
+            const entradas = Object.entries(carrito);
+            document.getElementById("total-items").innerText = entradas.reduce((s, [, c]) => s + c, 0);
+
+            lista.innerHTML = entradas.length ? entradas.map(([flor, cant]) => `
+                <div class="item-carrito">
+                    <span><strong>${flor}</strong> x${cant}</span>
+                    <button type="button" class="btn-x" onclick="eliminarDelCarrito('${flor}')">✕</button>
+                </div>`).join("") : '<p class="vacio">El carrito está vacío.</p>';
+        }
+
+        function toggleCarrito() {
+            const panel = document.getElementById("panel-carrito");
+            panel.style.display = panel.style.display === "block" ? "none" : "block";
+        }
+
+        document.getElementById("formulario-pedido").addEventListener("submit", function(e) {
+            e.preventDefault();
+            const nombre = document.getElementById("nombre").value.trim();
+            const err = document.getElementById("mensaje-validacion");
+            const exito = document.getElementById("mensaje-exito");
+
+            if (!Object.keys(carrito).length) return mostrarAlerta(err, "Tu carrito está vacío. Agrega al menos una flor.");
+            if (nombre.length < 3) return mostrarAlerta(err, "Escribe un nombre válido (mínimo 3 letras).");
+
+            err.style.display = "none";
+            this.style.display = "none";
+            const resumen = Object.entries(carrito).map(([f, c]) => `<li>${f}: ${c} unidad(es)</li>`).join("");
+            exito.style.display = "block";
+            exito.innerHTML = `
+                <h3>¡Gracias, ${nombre}!</h3>
+                <p>Tu pedido ha sido registrado:</p>
+                <ul>${resumen}</ul>
+                <p class="msg-contacto"><strong>En un momento nos comunicaremos contigo.</strong></p>
+                <button type="button" class="btn-primario" onclick="nuevoPedido()">Hacer otro pedido</button>`;
+            carrito = {};
+            actualizarCarrito();
+        });
+
+        function mostrarAlerta(el, msg) { el.innerText = msg; el.style.display = "block"; }
+        function nuevoPedido() {
+            const form = document.getElementById("formulario-pedido");
+            form.reset();
+            form.style.display = "flex";
+            document.getElementById("mensaje-exito").style.display = "none";
+        }
+    </script>
+</body>
+</html>
