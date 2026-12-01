@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Vivero Raíces Verdes</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="css/styles.css">
 </head>
 <body class="verde">
     <header class="encabezado">
@@ -13,6 +13,7 @@
             <nav>
                 <a href="#inicio">Inicio</a>
                 <a href="#catalogo">Catálogo</a>
+                <a href="#gestion">Registrar</a>
                 <a href="#cuidados">Cuidados</a>
                 <a href="#pedido">Pedido</a>
             </nav>
@@ -41,56 +42,18 @@
 
     <section id="catalogo" class="seccion">
         <h2>Nuestro Catálogo Floral</h2>
-        <div class="grid-catalogo">
-            <article class="tarjeta" data-nombre="rosal clásico">
-                <img src="https://images.unsplash.com/photo-1559563362-c667ba5f5480?auto=format&fit=crop&w=400&q=80" alt="Rosal">
-                <div class="card-body">
-                    <h3>Rosal Clásico</h3>
-                    <p>Perfectas para exteriores y jardines soleados.</p>
-                    <div class="card-footer">
-                        <div class="contador">
-                            <button type="button" onclick="cambiarCantidad('rosal', -1)">-</button>
-                            <span id="cant-rosal">1</span>
-                            <button type="button" onclick="cambiarCantidad('rosal', 1)">+</button>
-                        </div>
-                        <button type="button" class="btn-primario" onclick="agregarAlCarrito('Rosal Clásico', 'rosal')">Agregar</button>
-                    </div>
-                </div>
-            </article>
-
-            <article class="tarjeta" data-nombre="margarita rosa">
-                <img src="https://picsum.photos/id/106/400/250" alt="Margarita Rosa">
-                <div class="card-body">
-                    <h3>Margarita Rosa</h3>
-                    <p>Alegre y colorida, ideal para darle vida a tu jardín.</p>
-                    <div class="card-footer">
-                        <div class="contador">
-                            <button type="button" onclick="cambiarCantidad('margarita', -1)">-</button>
-                            <span id="cant-margarita">1</span>
-                            <button type="button" onclick="cambiarCantidad('margarita', 1)">+</button>
-                        </div>
-                        <button type="button" class="btn-primario" onclick="agregarAlCarrito('Margarita Rosa', 'margarita')">Agregar</button>
-                    </div>
-                </div>
-            </article>
-
-            <article class="tarjeta" data-nombre="girasol radiante">
-                <img src="https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=400&q=80" alt="Girasol">
-                <div class="card-body">
-                    <h3>Girasol Radiante</h3>
-                    <p>Lleno de energía natural; requiere sol directo.</p>
-                    <div class="card-footer">
-                        <div class="contador">
-                            <button type="button" onclick="cambiarCantidad('girasol', -1)">-</button>
-                            <span id="cant-girasol">1</span>
-                            <button type="button" onclick="cambiarCantidad('girasol', 1)">+</button>
-                        </div>
-                        <button type="button" class="btn-primario" onclick="agregarAlCarrito('Girasol Radiante', 'girasol')">Agregar</button>
-                    </div>
-                </div>
-            </article>
-        </div>
+        <div id="grid-catalogo" class="grid-catalogo"></div>
         <p id="sin-resultados" class="vacio" style="display:none;">No se encontraron flores.</p>
+    </section>
+
+    <section id="gestion" class="seccion">
+        <h2>Registrar Nueva Flor</h2>
+        <form id="form-flor" class="formulario">
+            <input type="text" id="f-nombre" placeholder="Nombre de la flor" required>
+            <input type="text" id="f-desc" placeholder="Descripción breve" required>
+            <input type="url" id="f-img" placeholder="URL de imagen (opcional)">
+            <button type="submit" class="btn-primario btn-full">+ Agregar al Catálogo</button>
+        </form>
     </section>
 
     <section id="cuidados" class="seccion">
@@ -123,12 +86,63 @@
         </form>
     </section>
 
-    <!-- Notificación flotante al agregar al carrito -->
     <div id="toast" class="toast"></div>
 
     <script>
-        let carrito = {};
+        const BASE = [
+            { id: "rosal", nombre: "Rosal Clásico", desc: "Perfectas para exteriores y jardines soleados.", img: "https://images.unsplash.com/photo-1559563362-c667ba5f5480?auto=format&fit=crop&w=400&q=80" },
+            { id: "margarita", nombre: "Margarita Rosa", desc: "Alegre y colorida, ideal para darle vida a tu jardín.", img: "https://picsum.photos/id/106/400/250" },
+            { id: "girasol", nombre: "Girasol Radiante", desc: "Lleno de energía natural; requiere sol directo.", img: "https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=400&q=80" }
+        ];
+
+        let catalogo = JSON.parse(localStorage.getItem("rv_flores")) || BASE;
+        let carrito = JSON.parse(localStorage.getItem("rv_carrito")) || {};
         let toastTimer;
+
+        const guardar = () => {
+            localStorage.setItem("rv_flores", JSON.stringify(catalogo));
+            localStorage.setItem("rv_carrito", JSON.stringify(carrito));
+        };
+
+        function renderCatalogo() {
+            document.getElementById("grid-catalogo").innerHTML = catalogo.map(f => `
+                <article class="tarjeta" data-nombre="${f.nombre.toLowerCase()}">
+                    <button type="button" class="btn-del" onclick="eliminarFlor('${f.id}')">🗑️</button>
+                    <img src="${f.img}" alt="${f.nombre}" onerror="this.src='https://picsum.photos/id/106/400/250'">
+                    <div class="card-body">
+                        <h3>${f.nombre}</h3>
+                        <p>${f.desc}</p>
+                        <div class="card-footer">
+                            <div class="contador">
+                                <button type="button" onclick="cambiarCantidad('${f.id}', -1)">-</button>
+                                <span id="cant-${f.id}">1</span>
+                                <button type="button" onclick="cambiarCantidad('${f.id}', 1)">+</button>
+                            </div>
+                            <button type="button" class="btn-primario" onclick="agregarAlCarrito('${f.id}')">Agregar</button>
+                        </div>
+                    </div>
+                </article>`).join("");
+            filtrarCatalogo();
+        }
+
+        document.getElementById("form-flor").onsubmit = e => {
+            e.preventDefault();
+            const nombre = document.getElementById("f-nombre").value.trim();
+            const desc = document.getElementById("f-desc").value.trim();
+            const img = document.getElementById("f-img").value.trim() || "https://picsum.photos/id/106/400/250";
+            catalogo.push({ id: Date.now().toString(), nombre, desc, img });
+            guardar(); renderCatalogo(); e.target.reset();
+            mostrarToast(`✓ ${nombre} agregada al catálogo`);
+        };
+
+        function eliminarFlor(id) {
+            const f = catalogo.find(x => x.id === id);
+            if (!f || !confirm(`¿Eliminar "${f.nombre}"?`)) return;
+            catalogo = catalogo.filter(x => x.id !== id);
+            delete carrito[f.nombre];
+            guardar(); renderCatalogo(); actualizarCarrito();
+            mostrarToast(`🗑️ ${f.nombre} eliminada`);
+        }
 
         function filtrarCatalogo() {
             const texto = document.getElementById("buscador-flores").value.toLowerCase().trim();
@@ -146,13 +160,14 @@
             span.innerText = Math.max(1, parseInt(span.innerText) + delta);
         }
 
-        function agregarAlCarrito(nombre, id) {
+        function agregarAlCarrito(id) {
+            const f = catalogo.find(x => x.id === id);
             const span = document.getElementById(`cant-${id}`);
             const cant = parseInt(span.innerText);
-            carrito[nombre] = (carrito[nombre] || 0) + cant;
+            carrito[f.nombre] = (carrito[f.nombre] || 0) + cant;
             span.innerText = 1;
-            actualizarCarrito();
-            mostrarToast(`✓ ${nombre} (x${cant}) agregado exitosamente al carrito`);
+            guardar(); actualizarCarrito();
+            mostrarToast(`✓ ${f.nombre} (x${cant}) agregado exitosamente al carrito`);
         }
 
         function mostrarToast(texto) {
@@ -165,7 +180,7 @@
 
         function eliminarDelCarrito(nombre) {
             delete carrito[nombre];
-            actualizarCarrito();
+            guardar(); actualizarCarrito();
         }
 
         function actualizarCarrito() {
@@ -205,7 +220,7 @@
                 <p class="msg-contacto"><strong>En un momento nos comunicaremos contigo.</strong></p>
                 <button type="button" class="btn-primario" onclick="nuevoPedido()">Hacer otro pedido</button>`;
             carrito = {};
-            actualizarCarrito();
+            guardar(); actualizarCarrito();
         });
 
         function mostrarAlerta(el, msg) { el.innerText = msg; el.style.display = "block"; }
@@ -215,6 +230,9 @@
             form.style.display = "flex";
             document.getElementById("mensaje-exito").style.display = "none";
         }
+
+        renderCatalogo();
+        actualizarCarrito();
     </script>
 </body>
 </html>

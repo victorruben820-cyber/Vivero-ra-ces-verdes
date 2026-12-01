@@ -70,12 +70,14 @@ input:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3p
     justify-content: center; gap: 24px;
 }
 .tarjeta {
-    background: #fff; border: 1px solid var(--border); border-radius: 16px;
+    position: relative; background: #fff; border: 1px solid var(--border); border-radius: 16px;
     overflow: hidden; display: flex; flex-direction: column; text-align: left;
     box-shadow: var(--shadow); transition: transform 0.25s;
 }
 .tarjeta:hover { transform: translateY(-5px); }
 .tarjeta img { width: 100%; height: 200px; object-fit: cover; }
+.btn-del { position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,.9); border: none; border-radius: 50%; width: 30px; height: 30px; cursor: pointer; }
+
 .card-body { padding: 18px; display: flex; flex-direction: column; flex-grow: 1; justify-content: space-between; }
 .card-body p { color: #475569; font-size: 0.9rem; margin: 8px 0 16px; }
 .card-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
