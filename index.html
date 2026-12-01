@@ -10,7 +10,8 @@
     <header class="encabezado">
         <div class="header-top">
             <a href="#inicio" class="logo">🌸 <span>Raíces Verdes</span></a>
-            <nav>
+            <button type="button" class="btn-menu" aria-label="Menú" onclick="toggleMenu()">☰</button>
+            <nav id="menu-nav" onclick="cerrarMenu()">
                 <a href="#inicio">Inicio</a>
                 <a href="#catalogo">Catálogo</a>
                 <a href="#gestion">Registrar</a>
@@ -59,12 +60,14 @@
 
     <section id="cuidados" class="seccion">
         <h2>Guía de Cuidados</h2>
-        <table class="tabla">
-            <tr><th>Tipo de Flor</th><th>Riego Verano</th><th>Riego Invierno</th></tr>
-            <tr><td>Rosales</td><td>3-4 veces/semana</td><td>1-2 veces/semana</td></tr>
-            <tr><td>Margaritas Rosas</td><td>3 veces/semana</td><td>1 vez/semana</td></tr>
-            <tr><td>Girasoles</td><td>Diario</td><td>No aplica</td></tr>
-        </table>
+        <div class="tabla-wrap">
+            <table class="tabla">
+                <tr><th>Tipo de Flor</th><th>Riego Verano</th><th>Riego Invierno</th></tr>
+                <tr><td>Rosales</td><td>3-4 veces/semana</td><td>1-2 veces/semana</td></tr>
+                <tr><td>Margaritas Rosas</td><td>3 veces/semana</td><td>1 vez/semana</td></tr>
+                <tr><td>Girasoles</td><td>Diario</td><td>No aplica</td></tr>
+            </table>
+        </div>
         <ul class="tips">
             <li>Corta las flores marchitas para estimular nuevos brotes.</li>
             <li>No mojes directamente los pétalos de las rosas.</li>
@@ -106,6 +109,9 @@
             localStorage.setItem("rv_flores", JSON.stringify(catalogo));
             localStorage.setItem("rv_carrito", JSON.stringify(carrito));
         };
+
+        const toggleMenu = () => document.getElementById("menu-nav").classList.toggle("activo");
+        const cerrarMenu = () => document.getElementById("menu-nav").classList.remove("activo");
 
         function marcarError(id, box, msg) {
             document.getElementById(id).classList.add("invalido");
