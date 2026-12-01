@@ -20,8 +20,8 @@
                 <a href="#historial">Historial</a>
             </nav>
             <div class="controles-header">
-                <input type="search" id="buscador-flores" placeholder="🔍 Buscar flor..." oninput="filtrarCatalogo()">
-                <select id="selector-tema" onchange="document.body.className = this.value">
+                <input type="search" id="buscador-flores" placeholder="🔍 Buscar flor..." oninput="renderCatalogo()">
+                <select id="selector-tema" onchange="cambiarTema(this.value)">
                     <option value="verde">🌿 Verde</option>
                     <option value="rosa">🌸 Rosa</option>
                     <option value="azul">💧 Azul</option>
@@ -45,6 +45,20 @@
 
     <section id="catalogo" class="seccion">
         <h2>Nuestro Catálogo Floral</h2>
+
+        <!-- Filtro de Favoritas y Ordenamiento por Precio -->
+        <div class="filtros-bar">
+            <select id="filtro-vista" onchange="renderCatalogo()">
+                <option value="todas">🌸 Todas las flores</option>
+                <option value="favs">❤️ Mis Favoritas</option>
+            </select>
+            <select id="orden-precio" onchange="renderCatalogo()">
+                <option value="defecto">Ordenar por precio...</option>
+                <option value="menor">Precio: Menor a Mayor</option>
+                <option value="mayor">Precio: Mayor a Menor</option>
+            </select>
+        </div>
+
         <div id="grid-catalogo" class="grid-catalogo"></div>
         <p id="sin-resultados" class="vacio" style="display:none;">No se encontraron flores.</p>
     </section>
@@ -117,16 +131,23 @@
         let catalogo = JSON.parse(localStorage.getItem("rv_flores")) || BASE;
         let carrito = JSON.parse(localStorage.getItem("rv_carrito")) || {};
         let pedidos = JSON.parse(localStorage.getItem("rv_pedidos")) || [];
+        let favoritos = JSON.parse(localStorage.getItem("rv_favs")) || [];
         let toastTimer;
 
         const guardar = () => {
             localStorage.setItem("rv_flores", JSON.stringify(catalogo));
             localStorage.setItem("rv_carrito", JSON.stringify(carrito));
             localStorage.setItem("rv_pedidos", JSON.stringify(pedidos));
+            localStorage.setItem("rv_favs", JSON.stringify(favoritos));
         };
 
         const toggleMenu = () => document.getElementById("menu-nav").classList.toggle("activo");
         const cerrarMenu = () => document.getElementById("menu-nav").classList.remove("activo");
+
+        function cambiarTema(tema) {
+            document.body.className = tema;
+            localStorage.setItem("rv_tema", tema);
+        }
 
         function marcarError(id, box, msg) {
             document.getElementById(id).classList.add("invalido");
@@ -137,12 +158,36 @@
             document.querySelectorAll(`#${formId} .invalido`).forEach(el => el.classList.remove("invalido"));
         }
 
+        function toggleFavorito(id) {
+            favoritos = favoritos.includes(id) ? favoritos.filter(x => x !== id) : [...favoritos, id];
+            guardar();
+            renderCatalogo();
+            mostrarToast(favoritos.includes(id) ? "❤️ Agregada a favoritas" : "🤍 Quitada de favoritas");
+        }
+
         function renderCatalogo() {
-            document.getElementById("grid-catalogo").innerHTML = catalogo.map(f => {
+            const texto = document.getElementById("buscador-flores").value.toLowerCase().trim();
+            const vista = document.getElementById("filtro-vista").value;
+            const orden = document.getElementById("orden-precio").value;
+
+            let lista = catalogo.filter(f => {
+                const coincideTexto = f.nombre.toLowerCase().includes(texto);
+                const coincideVista = vista === "todas" || favoritos.includes(f.id);
+                return coincideTexto && coincideVista;
+            });
+
+            if (orden === "menor") lista.sort((a, b) => (a.precio || 100) - (b.precio || 100));
+            if (orden === "mayor") lista.sort((a, b) => (b.precio || 100) - (a.precio || 100));
+
+            document.getElementById("sin-resultados").style.display = lista.length ? "none" : "block";
+
+            document.getElementById("grid-catalogo").innerHTML = lista.map(f => {
                 const precio = f.precio || 100;
+                const esFav = favoritos.includes(f.id);
                 return `
-                <article class="tarjeta" data-nombre="${f.nombre.toLowerCase()}">
-                    <button type="button" class="btn-del" onclick="eliminarFlor('${f.id}')">🗑️</button>
+                <article class="tarjeta">
+                    <button type="button" class="btn-fav" title="Favorita" onclick="toggleFavorito('${f.id}')">${esFav ? "❤️" : "🤍"}</button>
+                    <button type="button" class="btn-del" title="Eliminar flor" onclick="eliminarFlor('${f.id}')">🗑️</button>
                     <img src="${f.img}" alt="${f.nombre}" onerror="this.src='https://picsum.photos/id/106/400/250'">
                     <div class="card-body">
                         <h3>${f.nombre}</h3>
@@ -159,7 +204,6 @@
                     </div>
                 </article>`;
             }).join("");
-            filtrarCatalogo();
         }
 
         document.getElementById("form-flor").onsubmit = e => {
@@ -188,20 +232,10 @@
             const f = catalogo.find(x => x.id === id);
             if (!f || !confirm(`¿Eliminar "${f.nombre}"?`)) return;
             catalogo = catalogo.filter(x => x.id !== id);
+            favoritos = favoritos.filter(x => x !== id);
             delete carrito[f.nombre];
             guardar(); renderCatalogo(); actualizarCarrito();
             mostrarToast(`🗑️ ${f.nombre} eliminada`);
-        }
-
-        function filtrarCatalogo() {
-            const texto = document.getElementById("buscador-flores").value.toLowerCase().trim();
-            let visibles = 0;
-            document.querySelectorAll(".tarjeta").forEach(t => {
-                const coincide = t.dataset.nombre.includes(texto);
-                t.style.display = coincide ? "flex" : "none";
-                if (coincide) visibles++;
-            });
-            document.getElementById("sin-resultados").style.display = visibles ? "none" : "block";
         }
 
         function cambiarCantidad(id, delta) {
@@ -360,6 +394,10 @@
             form.style.display = "flex";
             document.getElementById("mensaje-exito").style.display = "none";
         }
+
+        const temaGuardado = localStorage.getItem("rv_tema") || "verde";
+        document.body.className = temaGuardado;
+        document.getElementById("selector-tema").value = temaGuardado;
 
         renderCatalogo();
         actualizarCarrito();
