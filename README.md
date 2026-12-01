@@ -14,3 +14,5 @@ Descripción de las cinco funcionalidades nuevas
 •	3. Diseño responsive multidispositivo: Se rediseñó la cabecera con un menú desplegable tipo hamburguesa para móviles, rejillas adaptables y contenedores con desplazamiento horizontal para tablas en pantallas pequeñas.
 •	4. Carrito con cálculo de costos e Historial/Estadísticas de pedidos: Se asignaron precios unitarios a cada planta, cálculo automático de subtotal, envío gratuito a partir de $500 MXN y generación de folios guardados en un historial con indicadores estadísticos (total de pedidos, ingresos y flor más vendida).
 •	5. Filtros avanzados, ordenamiento y sistema de favoritos: Se añadieron filtros por categoría (Sol directo, Sombra, Interior, Favoritos), ordenamiento por precio ascendente/descendente y marcado de plantas favoritas persistente.
+
+https://github.com/victorruben820-cyber/Vivero-ra-ces-verdes
