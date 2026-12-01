@@ -48,9 +48,10 @@
 
     <section id="gestion" class="seccion">
         <h2>Registrar Nueva Flor</h2>
-        <form id="form-flor" class="formulario">
-            <input type="text" id="f-nombre" placeholder="Nombre de la flor" required>
-            <input type="text" id="f-desc" placeholder="Descripción breve" required>
+        <div id="error-flor" class="alerta error" style="display:none;"></div>
+        <form id="form-flor" class="formulario" novalidate>
+            <input type="text" id="f-nombre" placeholder="Nombre de la flor">
+            <input type="text" id="f-desc" placeholder="Descripción breve (mín. 8 caracteres)">
             <input type="url" id="f-img" placeholder="URL de imagen (opcional)">
             <button type="submit" class="btn-primario btn-full">+ Agregar al Catálogo</button>
         </form>
@@ -75,13 +76,15 @@
         <div id="mensaje-exito" class="alerta exito" style="display:none;"></div>
         <div id="mensaje-validacion" class="alerta error" style="display:none;"></div>
 
-        <form id="formulario-pedido" class="formulario">
+        <form id="formulario-pedido" class="formulario" novalidate>
             <label>Nombre completo</label>
             <input type="text" id="nombre" placeholder="Escribe tu nombre">
+            <label>Teléfono (10 dígitos)</label>
+            <input type="tel" id="telefono" maxlength="10" placeholder="Ej. 7531234567">
             <label>Correo electrónico</label>
-            <input type="email" id="email" placeholder="correo@ejemplo.com" required>
+            <input type="email" id="email" placeholder="correo@ejemplo.com">
             <label>Dirección y comentarios</label>
-            <textarea id="mensaje" rows="3" placeholder="Calle, colonia o indicaciones..."></textarea>
+            <textarea id="mensaje" rows="3" placeholder="Calle, colonia o indicaciones (mín. 10 letras)..."></textarea>
             <button type="submit" class="btn-primario btn-full">Enviar Solicitud</button>
         </form>
     </section>
@@ -103,6 +106,15 @@
             localStorage.setItem("rv_flores", JSON.stringify(catalogo));
             localStorage.setItem("rv_carrito", JSON.stringify(carrito));
         };
+
+        function marcarError(id, box, msg) {
+            document.getElementById(id).classList.add("invalido");
+            mostrarAlerta(box, msg);
+        }
+
+        function limpiarErrores(formId) {
+            document.querySelectorAll(`#${formId} .invalido`).forEach(el => el.classList.remove("invalido"));
+        }
 
         function renderCatalogo() {
             document.getElementById("grid-catalogo").innerHTML = catalogo.map(f => `
@@ -127,9 +139,19 @@
 
         document.getElementById("form-flor").onsubmit = e => {
             e.preventDefault();
+            limpiarErrores("form-flor");
             const nombre = document.getElementById("f-nombre").value.trim();
             const desc = document.getElementById("f-desc").value.trim();
-            const img = document.getElementById("f-img").value.trim() || "https://picsum.photos/id/106/400/250";
+            const imgInput = document.getElementById("f-img").value.trim();
+            const err = document.getElementById("error-flor");
+
+            if (!/^[a-zA-ZÁÉÍÓÚáéíóúÑñ\s]{3,40}$/.test(nombre)) return marcarError("f-nombre", err, "Nombre inválido (solo letras, mínimo 3 caracteres).");
+            if (catalogo.some(f => f.nombre.toLowerCase() === nombre.toLowerCase())) return marcarError("f-nombre", err, "Esa flor ya está registrada en el catálogo.");
+            if (desc.length < 8) return marcarError("f-desc", err, "La descripción debe tener al menos 8 caracteres.");
+            if (imgInput && !/^https?:\/\/.+/.test(imgInput)) return marcarError("f-img", err, "La URL de imagen debe iniciar con http:// o https://");
+
+            err.style.display = "none";
+            const img = imgInput || "https://picsum.photos/id/106/400/250";
             catalogo.push({ id: Date.now().toString(), nombre, desc, img });
             guardar(); renderCatalogo(); e.target.reset();
             mostrarToast(`✓ ${nombre} agregada al catálogo`);
@@ -202,12 +224,19 @@
 
         document.getElementById("formulario-pedido").addEventListener("submit", function(e) {
             e.preventDefault();
+            limpiarErrores("formulario-pedido");
             const nombre = document.getElementById("nombre").value.trim();
+            const tel = document.getElementById("telefono").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const dir = document.getElementById("mensaje").value.trim();
             const err = document.getElementById("mensaje-validacion");
             const exito = document.getElementById("mensaje-exito");
 
             if (!Object.keys(carrito).length) return mostrarAlerta(err, "Tu carrito está vacío. Agrega al menos una flor.");
-            if (nombre.length < 3) return mostrarAlerta(err, "Escribe un nombre válido (mínimo 3 letras).");
+            if (!/^[a-zA-ZÁÉÍÓÚáéíóúÑñ\s]{3,50}$/.test(nombre)) return marcarError("nombre", err, "Escribe un nombre válido (solo letras, mínimo 3 caracteres).");
+            if (!/^[0-9]{10}$/.test(tel)) return marcarError("telefono", err, "Ingresa un teléfono válido de 10 dígitos.");
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return marcarError("email", err, "Ingresa un correo electrónico válido (ejemplo@dominio.com).");
+            if (dir.length < 10) return marcarError("mensaje", err, "Escribe una dirección completa (mínimo 10 caracteres).");
 
             err.style.display = "none";
             this.style.display = "none";
@@ -215,7 +244,7 @@
             exito.style.display = "block";
             exito.innerHTML = `
                 <h3>¡Gracias, ${nombre}!</h3>
-                <p>Tu pedido ha sido registrado:</p>
+                <p>Tu pedido ha sido registrado (Tel: ${tel}):</p>
                 <ul>${resumen}</ul>
                 <p class="msg-contacto"><strong>En un momento nos comunicaremos contigo.</strong></p>
                 <button type="button" class="btn-primario" onclick="nuevoPedido()">Hacer otro pedido</button>`;
